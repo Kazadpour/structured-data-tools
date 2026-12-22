@@ -1,0 +1,38 @@
+---
+import Layout from '../layouts/Layout.astro';
+import ToolsHub from '../components/ToolsHub';
+import Compare from '../components/Compare';
+import CsvConverters from '../components/CsvConverters';
+import JsonYamlConverter from '../components/JsonYamlConverter';
+import Minifier from '../components/Minifier';
+import Visualizer from '../components/Visualizer';
+import { copy, localePath, locales, routes } from '../lib/site.mjs';
+
+export function getStaticPaths() {
+  return locales.flatMap((locale) =>
+    Object.keys(routes).map((id) => ({
+      params: {
+        path: localePath(locale, id).replace(/^\/|\/$/g, '') || undefined
+      },
+      props: { locale, id }
+    }))
+  );
+}
+
+const { locale, id } = Astro.props;
+const t = copy[locale];
+const [title, description] = t.pages[id];
+---
+<Layout locale={locale} id={id}>
+  <div class="header">
+    <h1>{id === 'home' ? t.site : title}</h1>
+    <p>{description}</p>
+  </div>
+
+  {(id === 'home' || id === 'tools') && <ToolsHub client:load locale={locale} />}
+  {id === 'compare' && <Compare client:load locale={locale} />}
+  {id === 'csv' && <CsvConverters client:load locale={locale} />}
+  {id === 'json-yaml' && <JsonYamlConverter client:load locale={locale} />}
+  {id === 'minify' && <Minifier client:load locale={locale} />}
+  {id === 'visualize' && <Visualizer client:load locale={locale} />}
+</Layout>

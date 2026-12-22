@@ -1,0 +1,78 @@
+---
+import license from '../../LICENSE?raw';
+import { copy, localePath, locales, routes } from '../lib/site.mjs';
+
+const { locale = 'en', id = 'home' } = Astro.props;
+const t = copy[locale];
+const [title, description] = t.pages[id];
+const other = locale === 'en' ? 'fr' : 'en';
+const absolute = (lang) => new URL(localePath(lang, id), Astro.site).href;
+---
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{id === 'home' ? t.site : `${title} | ${t.site}`}</title>
+    <meta name="description" content={description} />
+    <link rel="stylesheet" href="/style.css" />
+    {Astro.site && <link rel="canonical" href={absolute(locale)} />}
+    {Astro.site && locales.map((lang) => (
+      <link rel="alternate" hreflang={lang} href={absolute(lang)} />
+    ))}
+  </head>
+  <body>
+    <a class="skip-link" href="#main">{t.skip}</a>
+    <header class="nav">
+      <a href={localePath(locale, 'home')}>{t.site}</a>
+      <nav aria-label={t.nav}>
+        <ul>
+          {Object.keys(routes).map((key) => (
+            <li>
+              <a
+                href={localePath(locale, key)}
+                aria-current={key === id ? 'page' : undefined}
+              >{t.pages[key][0]}</a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <nav aria-label={t.language}>
+        <a href={localePath(other, id)} lang={other} hreflang={other}>
+          {other === 'fr' ? 'Français' : 'English'}
+        </a>
+      </nav>
+      <button type="button" id="theme" aria-pressed="false">
+        {locale === 'fr' ? 'Mode clair' : 'Light mode'}
+      </button>
+    </header>
+    <script>
+      const button = document.getElementById('theme')!;
+      function applyTheme(light: boolean) {
+        document.body.classList.toggle('light-mode', light);
+        button.setAttribute('aria-pressed', String(light));
+      }
+      let light = matchMedia('(prefers-color-scheme: light)').matches;
+      try {
+        const saved = localStorage.getItem('tools-theme');
+        if (saved) light = saved === 'light';
+      } catch {}
+      applyTheme(light);
+      button.addEventListener('click', () => {
+        light = !light;
+        applyTheme(light);
+        try { localStorage.setItem('tools-theme', light ? 'light' : 'dark'); } catch {}
+      });
+    </script>
+    <main class="container" id="main" tabindex="-1">
+      <slot />
+    </main>
+    <footer>
+      <details>
+        <summary>{t.license}</summary>
+        <pre>{license}</pre>
+      </details>
+      <a href="/THIRD-PARTY-NOTICES.md">{locale === "fr" ? "Licences tierces" : "Third-party notices"}</a>
+    </footer>
+  </body>
+</html>
