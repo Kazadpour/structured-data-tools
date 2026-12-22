@@ -85,7 +85,7 @@ export default function CsvConverters({ locale }: { locale?: 'en' | 'fr' }) {
             </div>
           )}
           {showObject && mode === 'csv-to-json' ? (
-            (() => { try { const obj = JSON.parse(output); return <Tree data={obj} />; } catch { return <pre style={{ whiteSpace: 'pre-wrap' }}>{output}</pre>; } })()
+            (() => { try { const obj = JSON.parse(output); return <Tree data={obj} locale={locale} />; } catch { return <pre style={{ whiteSpace: 'pre-wrap' }}>{output}</pre>; } })()
           ) : (
             <pre style={{ whiteSpace: 'pre-wrap' }}>{output}</pre>
           )}

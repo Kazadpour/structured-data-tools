@@ -7,7 +7,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "test": "node --test format.test.mjs"
+    "test": "node --test format.test.mjs test/interface.test.mjs"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.10",

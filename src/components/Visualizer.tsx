@@ -14,24 +14,7 @@ export default function Visualizer({ locale }: { locale?: 'en' | 'fr' }) {
   const [input, setInput] = useState<string>(samples.json);
   const [error, setError] = useState<string>('');
   const [parsed, setParsed] = useState<any>(null);
-  const [showTree, setShowTree] = useState<boolean>(false);
-  const treeViewRef = React.useRef<HTMLDivElement | null>(null);
-  const jsonViewRef = React.useRef<HTMLDivElement | null>(null);
-
-  function expandAllIn(container: HTMLDivElement | null) {
-    if (!container) return;
-    container.querySelectorAll('.collapsible').forEach((el) => el.classList.remove('collapsed'));
-    container.querySelectorAll('.collapsible-content').forEach((el) => el.classList.remove('hidden'));
-    container.querySelectorAll('.closer').forEach((el) => ((el as HTMLElement).style.display = 'block'));
-    container.querySelectorAll('.closer-preview').forEach((el) => ((el as HTMLElement).style.display = 'none'));
-  }
-  function collapseAllIn(container: HTMLDivElement | null) {
-    if (!container) return;
-    container.querySelectorAll('.collapsible').forEach((el) => el.classList.add('collapsed'));
-    container.querySelectorAll('.collapsible-content').forEach((el) => el.classList.add('hidden'));
-    container.querySelectorAll('.closer').forEach((el) => ((el as HTMLElement).style.display = 'none'));
-    container.querySelectorAll('.closer-preview').forEach((el) => ((el as HTMLElement).style.display = 'inline'));
-  }
+  const [showTree, setShowTree] = useState<boolean>(true);
 
   // Persist last used format
   useEffect(() => {
@@ -59,6 +42,7 @@ export default function Visualizer({ locale }: { locale?: 'en' | 'fr' }) {
       } else {
         out = await parseXml(input);
       }
+      if (format === 'yaml') JSON.stringify(out); // Reject cyclic YAML before displaying a tree.
       setParsed(out);
     } catch (e: any) {
       setParsed(null);
@@ -88,29 +72,21 @@ export default function Visualizer({ locale }: { locale?: 'en' | 'fr' }) {
       <div className="button-group">
         <button className="btn-primary" onClick={parse}>{s.visualize}</button>
         <button className="btn-success" onClick={loadSample}>{s.loadSample}</button>
-        <button className="btn-secondary" onClick={() => setShowTree((st) => !st)} disabled={!parsed}>{showTree ? s.hideTree : s.showTree}</button>
+        <button className="btn-secondary" onClick={() => setShowTree((st) => !st)} disabled={parsed == null}>{showTree ? s.hideTree : s.showTree}</button>
       </div>
 
       {error && <div role="status" aria-live="polite" style={{ marginTop: 12, color: '#ffb3b3' }}>{s.error}: {error}</div>}
 
       {parsed != null && showTree && (
-        <div ref={treeViewRef} className="data-viewer" style={{ padding: 16, marginTop: 16 }}>
+        <div className="data-viewer" style={{ padding: 16, marginTop: 16 }}>
           <h3>{s.treeView}</h3>
-          <div className="button-group" style={{ marginBottom: 8 }}>
-            <button className="btn-secondary" onClick={() => expandAllIn(treeViewRef.current)}>{s.expandAll}</button>
-            <button className="btn-secondary" onClick={() => collapseAllIn(treeViewRef.current)}>{s.collapseAll}</button>
-          </div>
-          <Tree data={parsed} />
+          <Tree data={parsed} locale={locale} controls />
         </div>
       )}
-      {parsed != null && (
-        <div ref={jsonViewRef} className="data-viewer" style={{ padding: 16, marginTop: 16 }}>
+      {parsed != null && !showTree && (
+        <div className="data-viewer" style={{ padding: 16, marginTop: 16 }}>
           <h3>{s.jsonOutput}</h3>
-          <div className="button-group" style={{ marginBottom: 8 }}>
-            <button className="btn-secondary" onClick={() => expandAllIn(jsonViewRef.current)}>{s.expandAll}</button>
-            <button className="btn-secondary" onClick={() => collapseAllIn(jsonViewRef.current)}>{s.collapseAll}</button>
-          </div>
-          <Tree data={parsed} />
+          <pre>{JSON.stringify(parsed, null, 2)}</pre>
         </div>
       )}
     </div>

@@ -6,6 +6,9 @@ CSV is an input format only and converts to JSON or XML.
 The home and tools pages both mount `ToolsHub` with `client:load`, so the
 tools require JavaScript in the browser.
 
+The theme is dark by default. The header button switches to light and saves the
+choice in the browser. Trees render large collections 100 entries at a time.
+
 ## Commands
 
 Use Node 26.13.1 as in CI.

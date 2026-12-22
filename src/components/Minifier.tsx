@@ -76,7 +76,7 @@ export default function Minifier({ locale }: { locale?: 'en' | 'fr' }) {
             </div>
           )}
           {showObject && mode === 'json' ? (
-            (() => { try { const obj = JSON.parse(output); return <Tree data={obj} />; } catch { return <pre style={{ whiteSpace: 'pre-wrap' }}>{output}</pre>; } })()
+            (() => { try { const obj = JSON.parse(output); return <Tree data={obj} locale={locale} />; } catch { return <pre style={{ whiteSpace: 'pre-wrap' }}>{output}</pre>; } })()
           ) : (
             <pre style={{ whiteSpace: 'pre-wrap' }}>{output}</pre>
           )}

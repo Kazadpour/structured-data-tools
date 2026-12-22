@@ -40,23 +40,6 @@ export default function ToolsHub({ locale }: { locale?: 'en' | 'fr' }) {
   const [fileSize, setFileSize] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [showTree, setShowTree] = useState<boolean>(false);
-  const treeViewRef = useRef<HTMLDivElement | null>(null);
-
-
-  function expandAllIn(container: HTMLDivElement | null) {
-    if (!container) return;
-    container.querySelectorAll('.collapsible').forEach((el) => el.classList.remove('collapsed'));
-    container.querySelectorAll('.collapsible-content').forEach((el) => el.classList.remove('hidden'));
-    container.querySelectorAll('.closer').forEach((el) => ((el as HTMLElement).style.display = 'block'));
-    container.querySelectorAll('.closer-preview').forEach((el) => ((el as HTMLElement).style.display = 'none'));
-  }
-  function collapseAllIn(container: HTMLDivElement | null) {
-    if (!container) return;
-    container.querySelectorAll('.collapsible').forEach((el) => el.classList.add('collapsed'));
-    container.querySelectorAll('.collapsible-content').forEach((el) => el.classList.add('hidden'));
-    container.querySelectorAll('.closer').forEach((el) => ((el as HTMLElement).style.display = 'none'));
-    container.querySelectorAll('.closer-preview').forEach((el) => ((el as HTMLElement).style.display = 'inline'));
-  }
 
   function onChangeFormat(next: Format) {
     setFormat(next);
@@ -105,7 +88,7 @@ export default function ToolsHub({ locale }: { locale?: 'en' | 'fr' }) {
           className="file-drop-zone"
           role="button"
           tabIndex={0}
-          aria-label="Upload file by dragging and dropping or clicking to browse"
+          aria-label={locale === 'fr' ? 'Déposer ou sélectionner un fichier' : 'Drop or select a file'}
           onClick={() => fileInputRef.current?.click()}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') fileInputRef.current?.click();
@@ -132,9 +115,9 @@ export default function ToolsHub({ locale }: { locale?: 'en' | 'fr' }) {
         >
           <div className="drop-zone-content">
             <div className="drop-zone-icon" aria-hidden="true">📄</div>
-            <h3>Drag & Drop Files Here</h3>
-            <p>Or click to browse files</p>
-            <div className="supported-formats" role="list" aria-label="Supported file formats">
+            <h3>{locale === 'fr' ? 'Déposez un fichier ici' : 'Drag & Drop Files Here'}</h3>
+            <p>{locale === 'fr' ? 'Ou cliquez pour le sélectionner' : 'Or click to browse files'}</p>
+            <div className="supported-formats" role="list" aria-label={locale === 'fr' ? 'Formats de fichier pris en charge' : 'Supported file formats'}>
               <span className="format-badge" role="listitem">JSON</span>
               <span className="format-badge" role="listitem">XML</span>
               <span className="format-badge" role="listitem">YAML</span>
@@ -147,7 +130,7 @@ export default function ToolsHub({ locale }: { locale?: 'en' | 'fr' }) {
             type="file"
             accept=".json,.xml,.yaml,.yml,.csv,.txt"
             style={{ display: 'none' }}
-            aria-label="Select file to upload"
+            aria-label={locale === 'fr' ? 'Sélectionner un fichier' : 'Select a file'}
             onChange={async (e) => {
               const f = e.target.files?.[0];
               if (!f) return;
@@ -198,7 +181,7 @@ export default function ToolsHub({ locale }: { locale?: 'en' | 'fr' }) {
           spellCheck={false}
           autoComplete="off"
           id="dataInput"
-          placeholder="Paste or type your data here"
+          placeholder={locale === 'fr' ? 'Collez ou saisissez vos données' : 'Paste or type your data here'}
           value={input}
           onChange={(e) => { setInput(e.target.value); setResult(undefined); setError(''); }}
           style={{ minHeight: 160 }}
@@ -221,13 +204,9 @@ export default function ToolsHub({ locale }: { locale?: 'en' | 'fr' }) {
       )}
 
       {parsed !== undefined && showTree && (
-        <div ref={treeViewRef} className="data-viewer" style={{ padding: 16, marginTop: 16 }}>
+        <div className="data-viewer" style={{ padding: 16, marginTop: 16 }}>
           <h3 style={{ marginBottom: 8 }}>{s.treeView}</h3>
-          <div className="button-group" style={{ marginBottom: 8 }}>
-            <button className="btn-secondary" onClick={() => expandAllIn(treeViewRef.current)}>{s.expandAll}</button>
-            <button className="btn-secondary" onClick={() => collapseAllIn(treeViewRef.current)}>{s.collapseAll}</button>
-          </div>
-          <Tree data={parsed} />
+          <Tree data={parsed} locale={locale} controls />
         </div>
       )}
       {pretty && (

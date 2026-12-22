@@ -24,12 +24,13 @@ const absolute = (lang) => new URL(localePath(lang, id), Astro.site).href;
   <body>
     <a class="skip-link" href="#main">{t.skip}</a>
     <header class="nav">
-      <a href={localePath(locale, 'home')}>{t.site}</a>
+      <a class="nav-brand" href={localePath(locale, 'home')}>{t.site}</a>
       <nav aria-label={t.nav}>
-        <ul>
+        <ul class="nav-links">
           {Object.keys(routes).map((key) => (
             <li>
               <a
+                class="nav-link"
                 href={localePath(locale, key)}
                 aria-current={key === id ? 'page' : undefined}
               >{t.pages[key][0]}</a>
@@ -38,11 +39,11 @@ const absolute = (lang) => new URL(localePath(lang, id), Astro.site).href;
         </ul>
       </nav>
       <nav aria-label={t.language}>
-        <a href={localePath(other, id)} lang={other} hreflang={other}>
+        <a class="nav-link" href={localePath(other, id)} lang={other} hreflang={other}>
           {other === 'fr' ? 'Français' : 'English'}
         </a>
       </nav>
-      <button type="button" id="theme" aria-pressed="false">
+      <button type="button" id="theme" class="theme-toggle" aria-pressed="false">
         {locale === 'fr' ? 'Mode clair' : 'Light mode'}
       </button>
     </header>
@@ -52,11 +53,9 @@ const absolute = (lang) => new URL(localePath(lang, id), Astro.site).href;
         document.body.classList.toggle('light-mode', light);
         button.setAttribute('aria-pressed', String(light));
       }
-      let light = matchMedia('(prefers-color-scheme: light)').matches;
-      try {
-        const saved = localStorage.getItem('tools-theme');
-        if (saved) light = saved === 'light';
-      } catch {}
+      // Dark unless the visitor saved a light preference.
+      let light = false;
+      try { light = localStorage.getItem('tools-theme') === 'light'; } catch {}
       applyTheme(light);
       button.addEventListener('click', () => {
         light = !light;
@@ -67,7 +66,7 @@ const absolute = (lang) => new URL(localePath(lang, id), Astro.site).href;
     <main class="container" id="main" tabindex="-1">
       <slot />
     </main>
-    <footer>
+    <footer class="footer">
       <details>
         <summary>{t.license}</summary>
         <pre>{license}</pre>

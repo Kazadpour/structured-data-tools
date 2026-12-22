@@ -1,115 +1,80 @@
-import React, { useEffect, useRef, memo } from 'react';
+import React, { memo, useState } from 'react';
+import { getStrings, type Locale } from '../lib/i18n';
 
-export function Tree({ data }: { data: any }) {
-  // No React state for collapsed nodes — toggle CSS classes directly to avoid rerenders
-  useEffect(() => { /* reset handled by DOM classes per render */ }, [data]);
+const batchSize = 100;
+type Props = { data: unknown; locale?: Locale; controls?: boolean };
+type Branch = Props & { level: number; label?: string; expanded?: boolean };
 
-  function ValueSpan({ value }: { value: any }) {
-    if (value === null) return <span className="data-null">null</span>;
-    const t = typeof value;
-    if (t === 'string') return <span className="data-string">"{value}"</span>;
-    if (t === 'number') return <span className="data-number">{String(value)}</span>;
-    if (t === 'boolean') return <span className="data-boolean">{String(value)}</span>;
-    return <span>{String(value)}</span>;
-  }
+const Node = memo(function Node({ data, level, label, expanded, locale }: Branch) {
+  const [open, setOpen] = useState(expanded ?? level < 2);
+  const [limit, setLimit] = useState(batchSize);
+  const style = { marginLeft: 12 + level * 12 };
+  const key = label !== undefined && <span className="data-key">{label}: </span>;
+  const item = { role: 'treeitem', 'aria-level': level + 1, tabIndex: 0, style };
 
-  type NodeProps = { value: any; path: string; level: number; label?: string; isCollapsed: boolean; onToggle: (path: string, expand?: boolean) => void };
-
-  const NodeComponent = memo(function Node({ value, path, level, label }: { value: any; path: string; level: number; label?: string }) {
-    const isLeaf = value === null || typeof value !== 'object';
-    const isArray = Array.isArray(value);
-
-    if (isLeaf) {
-      return (
-        <div role="treeitem" aria-level={level + 1} tabIndex={0} style={{ marginLeft: 12 + level * 12 }}>
-          {label && (<><span className="data-key">{label}</span><span>: </span></>)}
-          <ValueSpan value={value} />
-        </div>
-      );
-    }
-    const headerRef = useRef<HTMLDivElement | null>(null);
-    const contentRef = useRef<HTMLDivElement | null>(null);
-    const previewRef = useRef<HTMLSpanElement | null>(null);
-    const closerRef = useRef<HTMLDivElement | null>(null);
-    const labelRef = useRef<HTMLSpanElement | null>(null);
-    const labelWidthRef = useRef<number>(0);
-
-    const collapse = () => {
-      if (headerRef.current) headerRef.current.classList.add('collapsed');
-      if (contentRef.current) contentRef.current.classList.add('hidden');
-      if (previewRef.current) previewRef.current.style.display = 'inline';
-      if (closerRef.current) closerRef.current.style.display = 'none';
-    };
-    const expand = () => {
-      if (headerRef.current) headerRef.current.classList.remove('collapsed');
-      if (contentRef.current) contentRef.current.classList.remove('hidden');
-      if (previewRef.current) previewRef.current.style.display = 'none';
-      if (closerRef.current) closerRef.current.style.display = 'block';
-    };
-    const toggle = () => {
-      if (!headerRef.current || !contentRef.current) return;
-      if (headerRef.current.classList.contains('collapsed')) expand(); else collapse();
-    };
-
-    const onKeyDown: React.KeyboardEventHandler<HTMLDivElement> = (e) => {
-      if (e.key === 'ArrowLeft') collapse();
-      else if (e.key === 'ArrowRight') expand();
-      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
-    };
-
-    // Measure label width to horizontally align closer with opener
-    const measure = () => {
-      try {
-        const w = labelRef.current ? labelRef.current.offsetWidth : 0;
-        labelWidthRef.current = w;
-        if (closerRef.current) closerRef.current.style.paddingLeft = w + 'px';
-      } catch {}
-    };
-    useEffect(() => {
-      measure();
-      const onResize = () => measure();
-      window.addEventListener('resize', onResize);
-      return () => window.removeEventListener('resize', onResize);
-    }, [label]);
-
+  if (data === null || typeof data !== 'object') {
     return (
-      <div>
-        <div
-          ref={headerRef}
-          className={"collapsible"}
-          style={{ marginLeft: 12 + level * 12 }}
-          role="treeitem"
-          aria-expanded={true}
-          aria-level={level + 1}
-          tabIndex={0}
-          onKeyDown={onKeyDown}
-          onClick={toggle}
-        >
-          {label && (
-            <>
-              <span ref={labelRef} className="data-key">{label}: </span>
-            </>
-          )}
-          <span>{isArray ? '[' : '{'}</span>
-          <span className="closer-preview" ref={previewRef} style={{ display: 'none' }}> … {isArray ? ']' : '}'}</span>
-        </div>
-        <div ref={contentRef} className={`collapsible-content ${isArray ? 'data-array' : 'data-object'}`}>
-          {isArray
-            ? (value as any[]).map((item, idx) => (
-                <NodeComponent key={idx} value={item} path={`${path}[${idx}]`} level={level + 1} />
-              ))
-            : Object.entries(value).map(([k, v]) => (
-                <NodeComponent key={k} value={v} label={k} path={`${path}.${k}`} level={level + 1} />
-              ))}
-        </div>
-        <div className="closer" ref={closerRef} style={{ marginLeft: 12 + level * 12 }}>{isArray ? ']' : '}'}</div>
+      <div {...item}>
+        {key}<span className={'data-' + (data === null ? 'null' : typeof data)}>
+          {typeof data === 'string' ? JSON.stringify(data) : String(data)}
+        </span>
       </div>
     );
-  });
+  }
+
+  const array = Array.isArray(data);
+  const keys = open && !array ? Object.keys(data) : [];
+  const count = array ? data.length : keys.length;
+  const end = Math.min(limit, count);
+  const close = array ? ']' : '}';
+  const toggle = () => setOpen(value => !value);
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    switch (event.key) {
+      case 'ArrowLeft': setOpen(false); break;
+      case 'ArrowRight': setOpen(true); break;
+      case 'Enter': case ' ': toggle(); break;
+      default: return;
+    }
+    event.preventDefault();
+  };
 
   return (
-    <div role="tree" aria-label="Data tree">
-      <NodeComponent value={data} path="$" level={0} />
+    <div>
+      <div {...item} className="collapsible" aria-expanded={open} onClick={toggle} onKeyDown={onKeyDown}>
+        {key}{array ? '[' : '{'}{!open && ' … ' + close}
+      </div>
+      {open && <>
+        <div role="group">
+          {Array.from({ length: end }, (_, index) => {
+            const name = array ? String(index) : keys[index];
+            return <Node key={name} label={array ? undefined : name}
+              data={(data as Record<string, unknown>)[name]} level={level + 1} locale={locale}
+              expanded={expanded ?? (count > batchSize ? false : undefined)} />;
+          })}
+          {end < count && <button className="btn-secondary" style={style}
+            onClick={() => setLimit(n => n + batchSize)}>
+            {locale === 'fr' ? 'Afficher la suite' : 'Show more'} ({end}/{count})
+          </button>}
+        </div>
+        <div className="closer" style={style}>{close}</div>
+      </>}
     </div>
+  );
+});
+
+export function Tree({ data, locale, controls }: Props) {
+  const [mode, setMode] = useState<{ revision: number; expanded?: boolean }>({ revision: 0 });
+  const change = (expanded: boolean) => setMode(prev => ({ revision: prev.revision + 1, expanded }));
+  const s = getStrings(locale);
+  return (
+    <>
+      {controls && <div className="button-group">
+        <button className="btn-secondary" onClick={() => change(true)}>{s.expandAll}</button>
+        <button className="btn-secondary" onClick={() => change(false)}>{s.collapseAll}</button>
+      </div>}
+      <div role="tree" aria-label={s.treeView}>
+        <Node key={mode.revision} level={0} data={data} expanded={mode.expanded} locale={locale} />
+      </div>
+    </>
   );
 }
